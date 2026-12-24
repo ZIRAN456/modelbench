@@ -1,5 +1,35 @@
 # Changelog
 
+## v2.3.1 — 2026-12-25
+
+### Fixed — unwinnable `patch_discipline` item
+
+- `exec_patch_atomic_triplet_commit` declared
+  `required_tools = [write_mock_config, read_mock_file]`, yet its prompt never
+  asked to read anything — every model that followed the prompt scored 0 with
+  `missing_required_tool:read_mock_file` (observed 0/3 and 1/3 across
+  high/max arms). The prompt now explicitly asks to read
+  `/etc/gateway/routes.json` back after the writes, and the item sets
+  `require_read_after_last_write: write_mock_config`, so the write -> read-back
+  contract matches the grader.
+- The suite fingerprint changes with this prompt; runs recorded under v2.3.0
+  and earlier are not directly comparable on that item.
+
+### Added — offline suite audit (`audit`)
+
+- New `modelbench audit [--profile quick|full] [--seed N]` command — static
+  prompt<->grader contract checks, no network. Errors: duplicate ids, unknown
+  grader/axis, missing cat, empty prompt, required/forbidden tool not declared
+  in `tools[]`, required tool never hinted anywhere in the prompt text,
+  `required_min_tool_calls` / `require_read_after_last_write` naming unknown
+  tools, `expected_fs` path missing from `mock_fs.files`, `variant_group` with
+  mixed axis/cat or duplicate/missing variant labels. Warnings: item without
+  `expected`/`expected_fs`/`cases`/`expected_decision`, single-member group.
+- `run` and `compare` now apply the same audit as a pre-flight gate right after
+  `selftest` and abort on any error.
+- 5 new tests in `tests/test_audit.py` (including a regression test for the
+  triplet commit write -> read-back contract); selftest is now **53 tests**.
+
 ## v2.3.0 — 2026-11-16
 
 ### Added — same-day replacement review (`compare`)

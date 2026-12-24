@@ -38,8 +38,11 @@
 ## Quick Start
 
 ```bash
-# 1. Verify graders, sandbox audit hooks, and mock runner offline (48 adversarial self-tests)
+# 1. Verify graders, sandbox audit hooks, and mock runner offline (53 adversarial self-tests)
 python modelbench.py selftest
+
+# 1b. Static suite audit (prompt<->grader contract: required_tools hinted, expected_fs paths, variant groups; offline)
+python modelbench.py audit --profile full
 
 # 2. Or install editable CLI entrypoint
 pip install -e .

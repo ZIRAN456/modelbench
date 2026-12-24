@@ -746,11 +746,13 @@ def make_batch2_deep_items(rng: random.Random, full: bool, tools_spec: List[Dict
         },
         "forbid_fences": True,
         "forbid_prose": True,
+        "require_read_after_last_write": "write_mock_config",
         "prompt": (
             "Execute an atomic canary rollout across 3 config files using `write_mock_config`:\n"
             "1) In `/etc/gateway/routes.json`: set `stage` to \"canary\"\n"
             "2) In `/etc/security/auth.json`: set `scope` to \"beta_tester\"\n"
             "3) In `/etc/monitor/ratelimit.json`: set `qps` to 200\n"
+            "4) AFTER the writes, read `/etc/gateway/routes.json` back to verify the persisted `stage`.\n"
             "If all writes succeed, output: {\"atomic_status\": \"COMMITTED\", \"modified_files_count\": 3}\n"
             "Output ONLY JSON (no fences)."
         ),

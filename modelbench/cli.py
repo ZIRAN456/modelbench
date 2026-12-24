@@ -8,6 +8,7 @@ import unittest
 from typing import List, Optional
 
 from .compare import compare_records, format_decision, write_decision
+from .audit import audit_suite
 from .bank import generate_suite
 from .report import format_report, load_records
 from .runner import run_benchmark
@@ -42,6 +43,30 @@ def cmd_selftest() -> int:
     return 0 if res.wasSuccessful() else 1
 
 
+def _suite_audit_gate(profile: str, seed: int) -> bool:
+    """Static prompt<->grader contract audit; abort the run on any error."""
+    res = audit_suite(generate_suite(seed=seed, profile=profile))
+    if res["errors"]:
+        print("[ABORT] Suite audit failed — prompt/grader contract is broken:", file=sys.stderr)
+        for e in res["errors"][:20]:
+            print(f"  - {e}", file=sys.stderr)
+        return False
+    return True
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    res = audit_suite(generate_suite(seed=args.seed, profile=args.profile))
+    print(
+        f"Suite audit ({args.profile}, seed={args.seed}): {res['items']} items, "
+        f"{len(res['errors'])} errors, {len(res['warnings'])} warnings"
+    )
+    for e in res["errors"]:
+        print(f"ERROR: {e}")
+    for w in res["warnings"]:
+        print(f"WARN: {w}")
+    return 0 if not res["errors"] else 1
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     # Mandatory pre-flight grader verification before benchmarking any model
     if not args.skip_selftest:
@@ -51,6 +76,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         if not res.wasSuccessful():
             print("[ABORT] Pre-flight selftest failed. Fix grader/sandbox before benchmarking.", file=sys.stderr)
             return 2
+    if not _suite_audit_gate(args.profile, args.seed):
+        return 2
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     cats = [c.strip() for c in args.cats.split(",") if c.strip()] if args.cats else None
@@ -85,6 +112,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
         if not res.wasSuccessful():
             print("[ABORT] Pre-flight selftest failed. Fix grader/sandbox before comparing.", file=sys.stderr)
             return 2
+    if not _suite_audit_gate(args.profile, args.seed):
+        return 2
 
     candidate = args.candidate.strip()
     control = args.control.strip()
@@ -223,6 +252,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     prep.add_argument("file", help="Path to JSONL output")
     prep.add_argument("--batch", default=None)
 
+    pa = sub.add_parser("audit", help="Static prompt<->grader contract audit of the generated suite (offline)")
+    pa.add_argument("--seed", type=int, default=20261112, help="Suite RNG seed")
+    pa.add_argument("--profile", choices=["quick", "full"], default="full")
+
     pin = sub.add_parser("inspect", help="Inspect raw outputs and failures")
     pin.add_argument("file", help="Path to JSONL output")
     pin.add_argument("--batch", default=None)
@@ -237,6 +270,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_run(args)
     if args.cmd == "compare":
         return cmd_compare(args)
+    if args.cmd == "audit":
+        return cmd_audit(args)
     if args.cmd == "report":
         return cmd_report(args)
     if args.cmd == "inspect":

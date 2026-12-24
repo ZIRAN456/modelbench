@@ -38,8 +38,11 @@
 ## 快速上手
 
 ```bash
-# 1. 离线跑通全量对抗自检（当前 48 项；校验判分器、沙箱拦截钩子、模拟工具循环与榜单口径）
+# 1. 离线跑通全量对抗自检（当前 53 项；校验判分器、沙箱拦截钩子、模拟工具循环与榜单口径）
 python modelbench.py selftest
+
+# 1b. 静态巡题（题面↔判分契约：required_tools 是否在题面提过、expected_fs 路径、变体组一致性；零网络）
+python modelbench.py audit --profile full
 
 # 2. 或以可编辑模式安装为全局 CLI 命令
 pip install -e .
