@@ -7,6 +7,8 @@ import sys
 import unittest
 from typing import List, Optional
 
+from .compare import compare_records, format_decision, write_decision
+from .bank import generate_suite
 from .report import format_report, load_records
 from .runner import run_benchmark
 
@@ -74,6 +76,74 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compare(args: argparse.Namespace) -> int:
+    # Mandatory pre-flight grader verification before any replacement decision.
+    if not args.skip_selftest:
+        tests_dir = _find_tests_dir()
+        suite = unittest.defaultTestLoader.discover(start_dir=tests_dir, pattern="test_*.py")
+        res = unittest.TextTestRunner(verbosity=0).run(suite)
+        if not res.wasSuccessful():
+            print("[ABORT] Pre-flight selftest failed. Fix grader/sandbox before comparing.", file=sys.stderr)
+            return 2
+
+    candidate = args.candidate.strip()
+    control = args.control.strip()
+    cats = [c.strip() for c in args.cats.split(",") if c.strip()] if args.cats else None
+    effort_map = {}
+    if args.candidate_reasoning_effort:
+        effort_map[candidate] = args.candidate_reasoning_effort
+    if args.control_reasoning_effort:
+        effort_map[control] = args.control_reasoning_effort
+
+    print(
+        f"Starting replacement compare ({args.profile}) | candidate={candidate} | "
+        f"control={control} | reps={args.reps} | focus={args.focus} | out={args.out}",
+        flush=True,
+    )
+    run_id = run_benchmark(
+        models=[candidate, control],
+        reps=args.reps,
+        seed=args.seed,
+        profile=args.profile,
+        out_path=args.out,
+        base_url=args.base_url,
+        api_key=args.api_key,
+        workers=args.workers,
+        timeout_s=args.timeout,
+        max_tokens=args.max_tokens,
+        cats=cats,
+        progress_cb=lambda msg: print(msg, flush=True),
+        reasoning_effort=args.reasoning_effort,
+        reasoning_effort_map=effort_map,
+    )
+
+    suite = generate_suite(seed=args.seed, profile=args.profile)
+    if cats:
+        cat_set = set(cats)
+        suite = [it for it in suite if it["cat"] in cat_set]
+
+    _, records = load_records(args.out, batch=run_id)
+    result = compare_records(
+        records,
+        suite,
+        candidate,
+        control,
+        reps=args.reps,
+        focus=args.focus,
+        margin_overall=args.margin_overall,
+        margin_focus=args.margin_focus,
+        max_flip=args.max_flip,
+        max_prompt_drop=args.max_prompt_drop,
+        max_p50_ratio=args.max_p50_ratio,
+        seed=args.seed,
+    )
+    print("\n" + format_report(args.out, batch=run_id))
+    print("\n" + format_decision(result))
+    md_path, json_path = write_decision(result, args.out)
+    print(f"\nDecision files:\n  {md_path}\n  {json_path}")
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     print(format_report(args.file, batch=args.batch))
     return 0
@@ -121,6 +191,34 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="Optional reasoning_effort passed in the request body (model/runtime must support it)")
     pr.add_argument("--skip-selftest", action="store_true")
 
+    pc = sub.add_parser("compare", help="Run candidate vs same-day control and emit a replacement decision")
+    pc.add_argument("--candidate", required=True, help="Candidate model ID under evaluation")
+    pc.add_argument("--control", default="cbcn/deepseek-v4.1-flash", help="Same-day control model ID (default: DeepSeek v4.1 flash)")
+    pc.add_argument("--reps", type=int, default=3, help="Repetitions per item (default: 3; use >=2 for stability)")
+    pc.add_argument("--seed", type=int, default=20261112, help="Suite RNG seed")
+    pc.add_argument("--profile", choices=["quick", "full"], default="quick")
+    pc.add_argument("--cats", default="", help="Optional comma-separated categories filter")
+    pc.add_argument("--out", default="eval_compare.jsonl", help="Output JSONL path")
+    pc.add_argument("--base-url", default=None, help="OpenAI-compatible base URL (or set OPENAI_BASE_URL)")
+    pc.add_argument("--api-key", default=None, help="API key (or set OPENAI_API_KEY)")
+    pc.add_argument("--workers", type=int, default=4)
+    pc.add_argument("--timeout", type=float, default=120.0)
+    pc.add_argument("--max-tokens", type=int, default=65536)
+    pc.add_argument("--reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+                    help="Optional reasoning_effort applied to both arms")
+    pc.add_argument("--candidate-reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+                    help="Per-arm override for the candidate")
+    pc.add_argument("--control-reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+                    help="Per-arm override for the control")
+    pc.add_argument("--focus", choices=["overall", "wisdom", "exec"], default="overall",
+                    help="Axis that must be non-inferior (default: overall; use exec for agent/tool replacements)")
+    pc.add_argument("--margin-overall", type=float, default=2.0, help="Non-inferiority margin for overall score (pp)")
+    pc.add_argument("--margin-focus", type=float, default=3.0, help="Non-inferiority margin for focus axis (pp)")
+    pc.add_argument("--max-flip", type=float, default=0.08, help="Absolute flip-rate ceiling (0-1)")
+    pc.add_argument("--max-prompt-drop", type=float, default=0.15, help="Absolute colloquial-prompt drop ceiling (0-1)")
+    pc.add_argument("--max-p50-ratio", type=float, default=1.25, help="Candidate P50 / control P50 ceiling")
+    pc.add_argument("--skip-selftest", action="store_true")
+
     prep = sub.add_parser("report", help="Render leaderboard from JSONL file")
     prep.add_argument("file", help="Path to JSONL output")
     prep.add_argument("--batch", default=None)
@@ -137,6 +235,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_selftest()
     if args.cmd == "run":
         return cmd_run(args)
+    if args.cmd == "compare":
+        return cmd_compare(args)
     if args.cmd == "report":
         return cmd_report(args)
     if args.cmd == "inspect":

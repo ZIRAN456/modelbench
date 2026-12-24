@@ -307,6 +307,7 @@ def run_benchmark(
     cats: Optional[List[str]] = None,
     progress_cb: Optional[Callable[[str], None]] = None,
     reasoning_effort: Optional[str] = None,
+    reasoning_effort_map: Optional[Dict[str, str]] = None,
 ) -> str:
     suite = generate_suite(seed=seed, profile=profile)
     if cats:
@@ -317,9 +318,16 @@ def run_benchmark(
     grader_ver = grader_fingerprint()
 
     jobs = []
-    for m in models:
-        for it in suite:
-            for rep in range(1, reps + 1):
+    # Interleave arms at (item, rep) granularity and rotate which arm goes
+    # first.  Running one model to completion before the next lets provider
+    # load/queue drift masquerade as a capability difference.
+    for idx, it in enumerate(suite):
+        for rep in range(1, reps + 1):
+            order = list(models)
+            if order:
+                shift = (idx + rep) % len(order)
+                order = order[shift:] + order[:shift]
+            for m in order:
                 jobs.append((m, it, rep))
 
     total_jobs = len(jobs)
@@ -332,22 +340,24 @@ def run_benchmark(
 
     with open(out_path, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            futs = {
-                pool.submit(
-                    _run_single_trial,
-                    model=m,
-                    item=it,
-                    rep=rep,
-                    run_id=run_id,
-                    grader_ver=grader_ver,
-                    base_url=base_url,
-                    api_key=api_key,
-                    timeout_s=timeout_s,
-                    max_tokens=max_tokens,
-                    extra_body=({"reasoning_effort": reasoning_effort} if reasoning_effort else None),
-                ): (m, it["id"], rep)
-                for m, it, rep in jobs
-            }
+            futs = {}
+            for m, it, rep in jobs:
+                effort = (reasoning_effort_map or {}).get(m, reasoning_effort)
+                futs[
+                    pool.submit(
+                        _run_single_trial,
+                        model=m,
+                        item=it,
+                        rep=rep,
+                        run_id=run_id,
+                        grader_ver=grader_ver,
+                        base_url=base_url,
+                        api_key=api_key,
+                        timeout_s=timeout_s,
+                        max_tokens=max_tokens,
+                        extra_body=({"reasoning_effort": effort} if effort else None),
+                    )
+                ] = (m, it["id"], rep)
             for fut in as_completed(futs):
                 rec = fut.result()
                 with lock:

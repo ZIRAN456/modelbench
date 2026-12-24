@@ -38,7 +38,7 @@
 ## 快速上手
 
 ```bash
-# 1. 离线跑通 20 项对抗自检（校验判分器、沙箱拦截钩子、模拟工具循环与榜单口径）
+# 1. 离线跑通全量对抗自检（当前 48 项；校验判分器、沙箱拦截钩子、模拟工具循环与榜单口径）
 python modelbench.py selftest
 
 # 2. 或以可编辑模式安装为全局 CLI 命令
@@ -56,7 +56,15 @@ modelbench run \
   --workers 6 \
   --out runs/eval_results.jsonl
 
-# 4. 重绘战报或按失败项抽检原始工具轨迹与输出
+# 4. 替换评审：候选 + 同日对照，按 (item, rep) 交错跑，输出决策单
+modelbench compare \
+  --candidate "new-model" \
+  --control "cbcn/deepseek-v4.1-flash" \
+  --profile full --reps 3 --workers 6 \
+  --focus exec \
+  --out runs/compare_new_model.jsonl
+
+# 5. 重绘战报或按失败项抽检原始工具轨迹与输出
 modelbench report runs/eval_results.jsonl
 modelbench inspect runs/eval_results.jsonl --only-failed --limit 20
 ```

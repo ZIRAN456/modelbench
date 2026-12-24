@@ -1,5 +1,29 @@
 # Changelog
 
+## v2.3.0 — 2026-11-16
+
+### Added — same-day replacement review (`compare`)
+
+- New `modelbench compare --candidate X --control Y` command. It runs both arms
+  in one batch, interleaves jobs at `(item, rep)` granularity, rotates arm
+  order, and emits a paired decision sheet (`_decision.md` / `_decision.json`).
+- Decision statistics: unit-level paired delta with cluster-bootstrap 95% CI,
+  win/loss/tie, exact McNemar, category regressions, flip rate, colloquial
+  prompt drop, P50/P95, token bloat, and fault counts.
+- Default gate implements non-inferiority (`-2pp` overall / `-3pp` focus),
+  stability ceilings (flip `<=8%`, colloquial drop `<=15%`), P50 ratio
+  `<=1.25x`, and a relative bloat guard. `--focus exec|wisdom|overall`
+  selects the axis that must not regress.
+- Per-arm `reasoning_effort` overrides: `--candidate-reasoning-effort` and
+  `--control-reasoning-effort`.
+
+### Changed
+
+- Multi-model `run` now interleaves arms at `(item, rep)` granularity instead
+  of running one model to completion before the next. Single-model behavior is
+  unchanged.
+- Added 5 compare-decision tests; selftest is now **48 tests**.
+
 ## v2.2.9 — 2026-11-14
 
 ### Fixed — remove `k`-unit ambiguity from audit prompts

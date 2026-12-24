@@ -38,7 +38,7 @@
 ## Quick Start
 
 ```bash
-# 1. Verify graders, sandbox audit hooks, and mock runner offline (20 adversarial self-tests)
+# 1. Verify graders, sandbox audit hooks, and mock runner offline (48 adversarial self-tests)
 python modelbench.py selftest
 
 # 2. Or install editable CLI entrypoint
@@ -56,7 +56,15 @@ modelbench run \
   --workers 6 \
   --out runs/eval_results.jsonl
 
-# 4. Render scorecard or inspect exact failure traces
+# 4. Replacement review: candidate + same-day control, interleaved by (item, rep)
+modelbench compare \
+  --candidate "new-model" \
+  --control "cbcn/deepseek-v4.1-flash" \
+  --profile full --reps 3 --workers 6 \
+  --focus exec \
+  --out runs/compare_new_model.jsonl
+
+# 5. Render scorecard or inspect exact failure traces
 modelbench report runs/eval_results.jsonl
 modelbench inspect runs/eval_results.jsonl --only-failed --limit 20
 ```
