@@ -216,7 +216,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     pr.add_argument("--workers", type=int, default=4)
     pr.add_argument("--timeout", type=float, default=120.0)
     pr.add_argument("--max-tokens", type=int, default=65536)
-    pr.add_argument("--reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+    pr.add_argument("--reasoning-effort", choices=["low", "medium", "high", "xhigh", "max"], default=None,
                     help="Optional reasoning_effort passed in the request body (model/runtime must support it)")
     pr.add_argument("--skip-selftest", action="store_true")
 
@@ -233,11 +233,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     pc.add_argument("--workers", type=int, default=4)
     pc.add_argument("--timeout", type=float, default=120.0)
     pc.add_argument("--max-tokens", type=int, default=65536)
-    pc.add_argument("--reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+    pc.add_argument("--reasoning-effort", choices=["low", "medium", "high", "xhigh", "max"], default=None,
                     help="Optional reasoning_effort applied to both arms")
-    pc.add_argument("--candidate-reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+    pc.add_argument("--candidate-reasoning-effort", choices=["low", "medium", "high", "xhigh", "max"], default=None,
                     help="Per-arm override for the candidate")
-    pc.add_argument("--control-reasoning-effort", choices=["low", "medium", "high", "max"], default=None,
+    pc.add_argument("--control-reasoning-effort", choices=["low", "medium", "high", "xhigh", "max"], default=None,
                     help="Per-arm override for the control")
     pc.add_argument("--focus", choices=["overall", "wisdom", "exec"], default="overall",
                     help="Axis that must be non-inferior (default: overall; use exec for agent/tool replacements)")

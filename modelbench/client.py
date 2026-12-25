@@ -126,7 +126,7 @@ def chat_completion(
         body.update(extra_body)
 
     raw_body = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "User-Agent": "OpenAI/Python 2.54.0"}
     if key:
         headers["Authorization"] = f"Bearer {key}"
 
