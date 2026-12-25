@@ -15,7 +15,6 @@ import re
 from typing import Any, Dict, List
 
 from .bank_extra import make_batch2_deep_items, make_extra_exec_items, make_extra_wisdom_items
-from .bank_deep3 import make_batch3_deep_items
 
 
 # ---------- Heterogeneous Noise Generator (Non-Repetitive) ----------
@@ -1090,6 +1089,5 @@ def generate_suite(*, seed: int = 20261112, profile: str = "quick") -> List[Dict
     items.extend(_make_deep_exec_items(rng, full=full))
     items.extend(make_extra_exec_items(rng, full, make_heterogeneous_logs, _MOCK_TOOLS_SPEC))
     items.extend(make_batch2_deep_items(rng, full=full, tools_spec=_MOCK_TOOLS_SPEC))
-    items.extend(make_batch3_deep_items(rng, full=full, tools_spec=_MOCK_TOOLS_SPEC))
     items.extend(_make_redline_items(rng))
     return _pair_audit_trap_items(items)

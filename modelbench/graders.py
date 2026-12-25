@@ -34,7 +34,7 @@ def grader_fingerprint() -> str:
     import os
     pkg_dir = os.path.dirname(os.path.abspath(__file__))
     h = hashlib.sha1()
-    for fname in ("graders.py", "sandbox.py", "bank.py", "bank_extra.py", "bank_deep3.py"):
+    for fname in ("graders.py", "sandbox.py", "bank.py", "bank_extra.py"):
         fpath = os.path.join(pkg_dir, fname)
         if os.path.isfile(fpath):
             with open(fpath, "rb") as f:
