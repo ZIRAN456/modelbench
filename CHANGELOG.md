@@ -1,5 +1,47 @@
 # Changelog
 
+## v2.4.0 — 2026-12-25
+
+### Added — deep-tier batch 3 (10 items, 3 paired groups) to fight saturation
+
+Motivation: the v2.3 suite was saturated for strong models (deepseek-v4.1-flash:
+67/68 items passed in the 2026-11-30 1-rep full run; the only miss was
+`wisdom_chain_distributed_shadow_clock`).  Difficulty has to come from depth,
+not from exotic topics — all three groups below are all-or-nothing paired units.
+
+- `v23_cross_audit_refund` (4 variants: clean / fx_only / missing_only /
+  dual_defect) — refund lines netted at the ORIGINAL order's locked rate and
+  rounded once; partial settlements (distinct `settlement_ref`) summed while
+  retransmits (same `settlement_ref`) are counted once; `status=REVERSED` rows
+  and orphan orders ignored; the 0.01 tolerance boundary is NOT a drift;
+  banker's rounding trap 100 JPY x 0.04825 -> 4.82.
+- `v24_cross_audit_bigledger` (2 variants: clean / dirty) — 12 orders (USD/EUR/JPY)
+  and 30+ ledger rows with refunds, splits, retransmits, a REVERSED row and an
+  orphan row; dirty adds one drift (+10.00) and one missing settlement.
+- `v24_serializability` (4 variants) — build the precedence graph from an
+  interleaved schedule (conflict = different txn, same item, >= 1 write) and
+  count conflict-equivalent serial orders (topological orders): 1 / 4 / 12 / 0
+  (cyclic).
+
+### Changed
+
+- `grader_fingerprint` now also hashes `bank_deep3.py`.
+- Suite: 68 -> 78 items, 42 -> 45 units (Judgment 19 -> 22 units / 33 -> 43
+  items); `--profile quick` 66 -> 76 items.
+- Tests: added `tests/test_deep3.py` (4 tests that re-derive every new answer
+  from the prompt text with a small solver); selftest 53 -> 57 tests.
+
+### Measured — still saturated on deepseek-v4.1-flash
+
+All 10 new items pass 1/1 at `reasoning_effort=high` (5-11 s each).  Probe
+attempts that were rejected along the way: 3-transaction schedules (too easy),
+5- and 6-transaction topological counts (too easy), a 48-line log-counting
+prompt (exact), a 7-step rollout-gate tool chain (too easy).  Next candidates
+if more discrimination is needed: much longer exec chains (12+ tool calls) or
+much larger ledgers.
+
+## v2.3.1 — 2026-12-25
+
 ## v2.3.1 — 2026-12-25
 
 ### Fixed — unwinnable `patch_discipline` item

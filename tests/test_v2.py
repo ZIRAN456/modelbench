@@ -392,12 +392,12 @@ class TestExpanded50Suite(unittest.TestCase):
             from modelbench.scoring import units_from_suite
 
         suite = generate_suite(seed=20261112, profile="full")
-        self.assertEqual(len(suite), 68)
+        self.assertEqual(len(suite), 78)
         ids = [x["id"] for x in suite]
         self.assertEqual(len(ids), len(set(ids)), "item ids must be unique")
 
         units = units_from_suite(suite)
-        self.assertEqual(len(units), 42)
+        self.assertEqual(len(units), 45)
         per_axis = {}
         for meta in units.values():
             per_axis[meta["axis"]] = per_axis.get(meta["axis"], 0) + 1
